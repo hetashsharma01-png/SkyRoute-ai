@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#07111f" />
+  <meta name="description" content="SkyRoute AI — a smarter way to coordinate drone delivery operations." />
+  <title>SkyRoute AI — Delivery Operations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#"><span class="brand-mark">S</span><span>skyroute<span class="brand-ai">.ai</span></span></a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav>
+        <a class="nav-item active" href="#overview"><span>▦</span> Overview</a>
+        <a class="nav-item" href="#orders"><span>▤</span> Orders <b class="nav-count">8</b></a>
+        <a class="nav-item" href="#fleet"><span>◇</span> Fleet</a>
+        <a class="nav-item" href="#map"><span>⌖</span> Route simulator</a>
+        <a class="nav-item" href="#insights"><span>✧</span> AI insights</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="demo-note"><span class="pulse"></span><div><strong>Demo workspace</strong><small>Sample data · no live flights</small></div></div>
+        <div class="profile"><div class="avatar">SA</div><div><strong>SkyRoute Admin</strong><small>Demo account</small></div><span class="dots">•••</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="crumb">Workspace <span>/</span> <strong>Overview</strong></div>
+        <div class="top-actions"><span class="live-tag"><i></i> DEMO ENVIRONMENT</span><button class="icon-btn" aria-label="Notifications">♧</button><div class="avatar small">SA</div></div>
+      </header>
+
+      <section class="page-heading" id="overview">
+        <div><p class="eyebrow">TUESDAY, 15 DECEMBER 2026</p><h1>Delivery overview</h1><p class="subheading">A clear view of your delivery network, all in one place.</p></div>
+        <button class="primary-btn" id="newOrderBtn"><span>＋</span> Create demo order</button>
+      </section>
+
+      <section class="metric-grid">
+        <article class="metric-card"><div class="metric-top"><span>Orders today</span><span class="metric-icon blue">▤</span></div><div class="metric-value" id="ordersMetric">128</div><div class="metric-foot"><span class="up">↗ 12.8%</span> <span>vs. previous day</span></div></article>
+        <article class="metric-card"><div class="metric-top"><span>In progress</span><span class="metric-icon violet">◷</span></div><div class="metric-value" id="progressMetric">08</div><div class="metric-foot"><span class="neutral">● Live simulation</span></div></article>
+        <article class="metric-card"><div class="metric-top"><span>Fleet availability</span><span class="metric-icon green">◇</span></div><div class="metric-value">92<span class="unit">%</span></div><div class="metric-foot"><span class="up">↗ 4.2%</span> <span>fleet readiness</span></div></article>
+        <article class="metric-card"><div class="metric-top"><span>On-time rate</span><span class="metric-icon amber">◷</span></div><div class="metric-value">96.4<span class="unit">%</span></div><div class="metric-foot"><span class="up">↗ 2.1%</span> <span>this week</span></div></article>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel map-panel" id="map">
+          <div class="panel-heading"><div><h2>Delivery network</h2><p>Illustrative routes across your service area</p></div><button class="subtle-btn" id="simulateBtn">↻ Simulate routes</button></div>
+          <div class="map-canvas">
+            <div class="map-grid"></div><div class="map-road road-one"></div><div class="map-road road-two"></div><div class="map-road road-three"></div>
+            <svg class="route-lines" viewBox="0 0 700 330" preserveAspectRatio="none" aria-label="Illustrative delivery routes"><path d="M95 250 C180 205 190 90 315 115 S475 230 590 80" /><path d="M95 250 C210 285 340 250 405 165 S520 95 590 80" /><path d="M315 115 C360 45 470 45 590 80" /></svg>
+            <span class="map-label label-one">NORTH HUB</span><span class="map-label label-two">CENTRAL HUB</span><span class="map-label label-three">EAST ZONE</span>
+            <span class="map-pin pin-one">✦</span><span class="map-pin pin-two">✦</span><span class="map-pin pin-three">✦</span><span class="map-pin pin-four">✦</span>
+            <div class="map-legend"><span><i class="legend-dot blue-dot"></i> Active route</span><span><i class="legend-dot green-dot"></i> Hub</span><span><i class="legend-dot orange-dot"></i> Destination</span></div>
+            <div class="map-stamp">SAMPLE MAP · NOT FOR NAVIGATION</div>
+          </div>
+        </article>
+
+        <article class="panel insights-panel" id="insights">
+          <div class="panel-heading"><div><h2><span class="spark">✧</span> AI operations brief</h2><p>Generated from sample workspace data</p></div><span class="ai-pill">AI</span></div>
+          <div class="insight-highlight"><div class="insight-check">✦</div><div><strong>Network health is looking good</strong><p>Current demo performance is above your sample weekly target.</p></div></div>
+          <div class="insight-row"><span class="insight-bullet blue-bullet"></span><div><strong>Capacity opportunity</strong><p>North Hub has room for 3 additional simulated assignments.</p></div></div>
+          <div class="insight-row"><span class="insight-bullet amber-bullet"></span><div><strong>Review suggested</strong><p>One sample delivery is approaching its planned time window.</p></div></div>
+          <button class="text-btn" id="refreshInsights">Refresh insights <span>→</span></button>
+          <p class="disclaimer">Prototype insights are illustrative, not operational recommendations.</p>
+        </article>
+      </section>
+
+      <section class="lower-grid">
+        <article class="panel orders-panel" id="orders">
+          <div class="panel-heading"><div><h2>Recent orders</h2><p>Track the latest activity in your demo workspace</p></div><a class="view-link" href="#orders">View all <span>→</span></a></div>
+          <div class="table-wrap"><table><thead><tr><th>ORDER ID</th><th>DESTINATION</th><th>PRIORITY</th><th>STATUS</th><th>ETA</th></tr></thead><tbody id="ordersTable">
+            <tr><td class="order-id">#SR-2048</td><td>Central Market</td><td><span class="priority normal">Normal</span></td><td><span class="status delivered">● Delivered</span></td><td>10:42 AM</td></tr>
+            <tr><td class="order-id">#SR-2047</td><td>Lakeview Pharmacy</td><td><span class="priority high">High</span></td><td><span class="status progress">● In transit</span></td><td>11:08 AM</td></tr>
+            <tr><td class="order-id">#SR-2046</td><td>Green Basket Store</td><td><span class="priority normal">Normal</span></td><td><span class="status preparing">● Preparing</span></td><td>11:25 AM</td></tr>
+            <tr><td class="order-id">#SR-2045</td><td>Westside Books</td><td><span class="priority low">Low</span></td><td><span class="status progress">● In transit</span></td><td>11:31 AM</td></tr>
+          </tbody></table></div>
+        </article>
+        <article class="panel fleet-panel" id="fleet">
+          <div class="panel-heading"><div><h2>Fleet snapshot</h2><p>Demo vehicle availability</p></div><a class="view-link" href="#fleet">Fleet details <span>→</span></a></div>
+          <div class="fleet-summary"><div><strong>12</strong><span>Total units</span></div><div><strong class="green-text">08</strong><span>Available</span></div><div><strong class="blue-text">03</strong><span>Assigned</span></div></div>
+          <div class="fleet-bar"><span></span><i></i><b></b></div>
+          <div class="fleet-legend"><span><i class="green-dot"></i> Available 67%</span><span><i class="blue-dot"></i> Assigned 25%</span><span><i class="gray-dot"></i> Service 8%</span></div>
+          <div class="fleet-foot"><span>Last sample sync</span><strong>Just now</strong></div>
+        </article>
+      </section>
+      <footer>© 2026 SkyRoute AI <span>Built for smarter delivery operations.</span><span class="footer-demo">Demo data only · No real-world drone control</span></footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
