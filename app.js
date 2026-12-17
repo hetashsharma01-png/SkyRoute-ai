@@ -1,4 +1,53 @@
 const toast = document.getElementById("toast");
+const mapMessage = document.getElementById("mapMessage");
+
+async function initialiseDemoMap() {
+  const key = window.SKYROUTE_CONFIG?.googleMapsApiKey;
+  if (!key) {
+    mapMessage.textContent = "Google Maps key not configured. Check Render environment settings.";
+    return;
+  }
+  try {
+    const script = document.createElement("script");
+    script.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(key) + "&v=weekly";
+    script.async = true;
+    script.defer = true;
+    document.head.appendChild(script);
+    await new Promise((resolve, reject) => {
+      script.onload = resolve;
+      script.onerror = () => reject(new Error("Google Maps could not load. Check API restrictions and billing."));
+    });
+    const { Map, InfoWindow } = await google.maps.importLibrary("maps");
+    const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
+    const map = new Map(document.getElementById("googleMap"), {
+      center: { lat: 28.4595, lng: 77.0266 },
+      zoom: 12,
+      mapId: "DEMO_MAP",
+      mapTypeControl: false,
+      streetViewControl: false,
+      fullscreenControl: true
+    });
+    const samples = [
+      { name: "North Hub (sample)", position: { lat: 28.475, lng: 77.015 } },
+      { name: "Central Hub (sample)", position: { lat: 28.4595, lng: 77.0266 } },
+      { name: "East Zone (sample)", position: { lat: 28.466, lng: 77.055 } },
+      { name: "Demo destination", position: { lat: 28.445, lng: 77.04 } }
+    ];
+    const info = new InfoWindow();
+    samples.forEach(place => {
+      const marker = new AdvancedMarkerElement({ map, position: place.position, title: place.name });
+      marker.addListener("click", () => {
+        info.setContent("<strong>" + place.name + "</strong><br>Illustrative location only.");
+        info.open({ map, anchor: marker });
+      });
+    });
+    mapMessage.remove();
+  } catch (error) {
+    mapMessage.textContent = error.message || "Map unavailable. Check your Google Maps setup.";
+    console.error("SkyRoute demo map:", error);
+  }
+}
+initialiseDemoMap();
 let toastTimer;
 function notify(message) {
   toast.textContent = message;
