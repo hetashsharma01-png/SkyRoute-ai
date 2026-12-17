@@ -1,5 +1,10 @@
 const toast = document.getElementById("toast");
 const mapMessage = document.getElementById("mapMessage");
+let demoMap = null;
+let geocoder = null;
+let destinationMarker = null;
+let pendingLocation = null;
+let selectingMapPoint = false;
 
 async function initialiseDemoMap() {
   const key = window.SKYROUTE_CONFIG?.googleMapsApiKey;
@@ -19,7 +24,8 @@ async function initialiseDemoMap() {
     });
     const { Map, InfoWindow } = await google.maps.importLibrary("maps");
     const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
-    const map = new Map(document.getElementById("googleMap"), {
+    await google.maps.importLibrary("places");
+    demoMap = new Map(document.getElementById("googleMap"), {
       center: { lat: 28.4595, lng: 77.0266 },
       zoom: 12,
       mapId: "DEMO_MAP",
@@ -27,6 +33,8 @@ async function initialiseDemoMap() {
       streetViewControl: false,
       fullscreenControl: true
     });
+    geocoder = new google.maps.Geocoder();
+    const map = demoMap;
     const samples = [
       { name: "North Hub (sample)", position: { lat: 28.475, lng: 77.015 } },
       { name: "Central Hub (sample)", position: { lat: 28.4595, lng: 77.0266 } },
@@ -41,12 +49,65 @@ async function initialiseDemoMap() {
         info.open({ map, anchor: marker });
       });
     });
+    map.addListener("click", event => {
+      if (!selectingMapPoint || !event.latLng) return;
+      setPendingLocation({ lat: event.latLng.lat(), lng: event.latLng.lng() }, "Map pin location");
+      selectingMapPoint = false;
+      document.getElementById("locationHint").textContent = "Map point selected. Confirm it to save this demo destination.";
+      document.getElementById("pickMapLocation").textContent = "Select another point";
+    });
+    setupLocationPicker();
     mapMessage.remove();
   } catch (error) {
     mapMessage.textContent = error.message || "Map unavailable. Check your Google Maps setup.";
     console.error("SkyRoute demo map:", error);
   }
 }
+
+function setPendingLocation(position, address) {
+  pendingLocation = { lat: Number(position.lat), lng: Number(position.lng), address: address || "Selected map location" };
+  if (!destinationMarker) {
+    destinationMarker = new google.maps.Marker({ map: demoMap, position, draggable: false, title: "Selected demo destination" });
+  } else {
+    destinationMarker.setPosition(position);
+  }
+  demoMap.panTo(position);
+  demoMap.setZoom(Math.max(demoMap.getZoom() || 12, 15));
+  document.getElementById("deliveryAddress").value = pendingLocation.address;
+  document.getElementById("confirmLocation").disabled = false;
+}
+function setupLocationPicker() {
+  const input = document.getElementById("deliveryAddress");
+  const autocomplete = new google.maps.places.Autocomplete(input, {
+    fields: ["formatted_address", "geometry", "name"],
+    componentRestrictions: { country: "in" }
+  });
+  autocomplete.addListener("place_changed", () => {
+    const place = autocomplete.getPlace();
+    if (!place.geometry || !place.geometry.location) {
+      document.getElementById("locationHint").textContent = "Choose an address from the suggestions to locate it.";
+      return;
+    }
+    const point = { lat: place.geometry.location.lat(), lng: place.geometry.location.lng() };
+    setPendingLocation(point, place.formatted_address || place.name || input.value);
+    document.getElementById("locationHint").textContent = "Address found. Check the pin and confirm the demo location.";
+  });
+  document.getElementById("pickMapLocation").addEventListener("click", () => {
+    selectingMapPoint = true;
+    document.getElementById("locationHint").textContent = "Now click the desired point on the map.";
+    document.getElementById("pickMapLocation").textContent = "Click the map…";
+  });
+  document.getElementById("confirmLocation").addEventListener("click", () => {
+    if (!pendingLocation) return;
+    const { lat, lng, address } = pendingLocation;
+    document.getElementById("coordinateText").textContent = lat.toFixed(6) + ", " + lng.toFixed(6);
+    document.getElementById("confirmedAddress").textContent = address;
+    document.getElementById("coordinateReadout").hidden = false;
+    document.getElementById("locationHint").textContent = "Location confirmed for this browser session's demo. No drone has been dispatched.";
+    notify("Demo delivery location confirmed.");
+  });
+}
+
 initialiseDemoMap();
 let toastTimer;
 function notify(message) {
