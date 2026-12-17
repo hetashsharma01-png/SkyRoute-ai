@@ -58,7 +58,7 @@
           <section class="location-picker" aria-labelledby="locationPickerTitle">
             <div class="location-picker-heading"><div><h3 id="locationPickerTitle">Precise delivery location</h3><p>Search an address or select a point on the demonstration map.</p></div><span class="demo-chip">DEMO ONLY</span></div>
             <label for="deliveryAddress">Delivery address</label>
-            <input id="deliveryAddress" type="text" placeholder="Start typing an address…" autocomplete="off" />
+            <div class="address-search-wrap"><input id="deliveryAddress" type="text" placeholder="Start typing an address…" autocomplete="off" aria-describedby="locationHint" /><div id="addressSuggestions" class="address-suggestions" role="listbox" aria-label="Address suggestions" hidden></div></div>
             <div class="location-actions"><button class="subtle-btn" id="pickMapLocation" type="button">Select point on map</button><button class="primary-btn" id="confirmLocation" type="button" disabled>Confirm location</button></div>
             <p class="location-hint" id="locationHint" role="status">Choose a suggested address or select a point on the map.</p>
             <div class="coordinate-readout" id="coordinateReadout" hidden><span>CONFIRMED DEMO COORDINATES</span><strong id="coordinateText"></strong><small id="confirmedAddress"></small></div>
