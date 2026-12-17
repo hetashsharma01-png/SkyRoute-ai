@@ -24,7 +24,7 @@ async function initialiseDemoMap() {
     });
     const { Map, InfoWindow } = await google.maps.importLibrary("maps");
     const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
-    await google.maps.importLibrary("places");
+    const placesLibrary = await google.maps.importLibrary("places");
     demoMap = new Map(document.getElementById("googleMap"), {
       center: { lat: 28.4595, lng: 77.0266 },
       zoom: 12,
@@ -56,7 +56,7 @@ async function initialiseDemoMap() {
       document.getElementById("locationHint").textContent = "Map point selected. Confirm it to save this demo destination.";
       document.getElementById("pickMapLocation").textContent = "Select another point";
     });
-    setupLocationPicker();
+    setupLocationPicker(placesLibrary);
     mapMessage.remove();
   } catch (error) {
     mapMessage.textContent = error.message || "Map unavailable. Check your Google Maps setup.";
@@ -64,50 +64,142 @@ async function initialiseDemoMap() {
   }
 }
 
+function clearPendingLocation(message = "Address changed. Select a suggestion or choose a point on the map again.") {
+  pendingLocation = null;
+  selectingMapPoint = false;
+  document.getElementById("confirmLocation").disabled = true;
+  document.getElementById("coordinateReadout").hidden = true;
+  document.getElementById("locationHint").textContent = message;
+  if (destinationMarker) destinationMarker.map = null;
+  document.getElementById("pickMapLocation").textContent = "Select point on map";
+}
+
 function setPendingLocation(position, address) {
-  pendingLocation = { lat: Number(position.lat), lng: Number(position.lng), address: address || "Selected map location" };
-  if (!destinationMarker) {
-    destinationMarker = new google.maps.Marker({ map: demoMap, position, draggable: false, title: "Selected demo destination" });
-  } else {
-    destinationMarker.setPosition(position);
+  const lat = Number(position.lat);
+  const lng = Number(position.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    clearPendingLocation("That location could not be read. Please choose another result.");
+    return;
   }
-  demoMap.panTo(position);
+  pendingLocation = { lat, lng, address: address || "Selected map location" };
+  if (!destinationMarker) {
+    destinationMarker = new google.maps.marker.AdvancedMarkerElement({
+      map: demoMap, position: { lat, lng }, title: "Selected demo destination"
+    });
+  } else {
+    destinationMarker.position = { lat, lng };
+    destinationMarker.map = demoMap;
+  }
+  demoMap.panTo({ lat, lng });
   demoMap.setZoom(Math.max(demoMap.getZoom() || 12, 15));
   document.getElementById("deliveryAddress").value = pendingLocation.address;
   document.getElementById("confirmLocation").disabled = false;
+  document.getElementById("coordinateReadout").hidden = true;
 }
-function setupLocationPicker() {
+
+function setupLocationPicker(placesLibrary) {
   const input = document.getElementById("deliveryAddress");
-  const autocomplete = new google.maps.places.Autocomplete(input, {
-    fields: ["formatted_address", "geometry", "name"],
-    componentRestrictions: { country: "in" }
-  });
-  autocomplete.addListener("place_changed", () => {
-    const place = autocomplete.getPlace();
-    if (!place.geometry || !place.geometry.location) {
-      document.getElementById("locationHint").textContent = "Choose an address from the suggestions to locate it.";
+  const suggestionsBox = document.getElementById("addressSuggestions");
+  const hint = document.getElementById("locationHint");
+  let sessionToken = null;
+  let searchTimer = null;
+  let requestSequence = 0;
+
+  function closeSuggestions() {
+    suggestionsBox.replaceChildren();
+    suggestionsBox.hidden = true;
+  }
+
+  function renderSuggestions(suggestions) {
+    closeSuggestions();
+    const predictions = suggestions.map(item => item.placePrediction).filter(Boolean);
+    if (!predictions.length) {
+      hint.textContent = "No matching addresses found. Try a more specific search or select a map point.";
       return;
     }
-    const point = { lat: place.geometry.location.lat(), lng: place.geometry.location.lng() };
-    setPendingLocation(point, place.formatted_address || place.name || input.value);
-    document.getElementById("locationHint").textContent = "Address found. Check the pin and confirm the demo location.";
+    predictions.forEach(prediction => {
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = "address-suggestion";
+      option.setAttribute("role", "option");
+      const primary = document.createElement("strong");
+      primary.textContent = prediction.text?.toString?.() || "Address result";
+      const secondary = document.createElement("small");
+      secondary.textContent = prediction.secondaryText?.toString?.() || "";
+      option.append(primary, secondary);
+      option.addEventListener("click", async () => {
+        closeSuggestions();
+        hint.textContent = "Loading selected address…";
+        try {
+          const place = prediction.toPlace();
+          await place.fetchFields({ fields: ["formattedAddress", "location", "displayName"] });
+          if (!place.location) throw new Error("Google did not return coordinates for this address.");
+          const address = place.formattedAddress || place.displayName || input.value.trim();
+          input.value = address;
+          setPendingLocation({ lat: place.location.lat(), lng: place.location.lng() }, address);
+          hint.textContent = "Address selected. Check the map pin, then confirm this demo location.";
+          sessionToken = null;
+        } catch (error) {
+          clearPendingLocation(error.message || "Could not load that address. Please try again.");
+        }
+      });
+      suggestionsBox.appendChild(option);
+    });
+    suggestionsBox.hidden = false;
+  }
+
+  input.addEventListener("input", () => {
+    requestSequence += 1;
+    const thisRequest = requestSequence;
+    clearTimeout(searchTimer);
+    closeSuggestions();
+    clearPendingLocation("Searching… choose a fresh suggestion or select a point on the map.");
+    const query = input.value.trim();
+    if (query.length < 3) {
+      hint.textContent = "Enter at least 3 characters to search for an address.";
+      sessionToken = null;
+      return;
+    }
+    if (!sessionToken) sessionToken = new placesLibrary.AutocompleteSessionToken();
+    searchTimer = setTimeout(async () => {
+      try {
+        const { suggestions = [] } = await placesLibrary.AutocompleteSuggestion.fetchAutocompleteSuggestions({
+          input: query, sessionToken, includedRegionCodes: ["in"]
+        });
+        if (thisRequest !== requestSequence || input.value.trim() !== query) return;
+        renderSuggestions(suggestions);
+      } catch (error) {
+        if (thisRequest !== requestSequence) return;
+        closeSuggestions();
+        hint.textContent = "Address search is unavailable. Check that the Places API (New) is enabled.";
+        console.error("SkyRoute address search:", error);
+      }
+    }, 300);
   });
+
+  document.addEventListener("click", event => {
+    if (!suggestionsBox.contains(event.target) && event.target !== input) closeSuggestions();
+  });
+
   document.getElementById("pickMapLocation").addEventListener("click", () => {
+    closeSuggestions();
+    input.value = "";
+    clearPendingLocation("Now click a point on the demonstration map.");
     selectingMapPoint = true;
-    document.getElementById("locationHint").textContent = "Now click the desired point on the map.";
+    hint.textContent = "Now click the desired point on the demonstration map.";
     document.getElementById("pickMapLocation").textContent = "Click the map…";
   });
+
   document.getElementById("confirmLocation").addEventListener("click", () => {
     if (!pendingLocation) return;
     const { lat, lng, address } = pendingLocation;
     document.getElementById("coordinateText").textContent = lat.toFixed(6) + ", " + lng.toFixed(6);
     document.getElementById("confirmedAddress").textContent = address;
     document.getElementById("coordinateReadout").hidden = false;
-    document.getElementById("locationHint").textContent = "Location confirmed for this browser session's demo. No drone has been dispatched.";
+    hint.textContent = "Location confirmed for this browser session's demo. No drone has been dispatched.";
     notify("Demo delivery location confirmed.");
   });
 }
-
 initialiseDemoMap();
 let toastTimer;
 function notify(message) {
